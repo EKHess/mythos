@@ -79,6 +79,40 @@ Nearly every core class is a frozen `chex.dataclass`. Use `.replace()`, `with_pa
 
 oxDNA-family code expects 64-bit JAX. Tests set `jax.config.update("jax_enable_x64", True)` at module level. That setting does not reach Ray workers, which need `JAX_ENABLE_X64` passed through `ray.init(runtime_env={"env_vars": ...})`.
 
+## Reference paper
+
+`papers/` (local, untracked) holds Krueger et al., PNAS 2026 (doi:10.1073/pnas.2508255123) and its supporting information (SI), the method this package implements. Read the SI for observable definitions and simulation protocols.
+
+### Protocols used in the paper
+
+All resample when the effective sample size drops below 0.95 of the reference states (`min_n_eff_factor`), or after the number of updates shown (`max_valid_opt_steps`, unlimited by default here). The learning rate is 0.001 for pitch and persistence length; the SI gives none for the moduli or Tm fits.
+
+| Target | System | Sampling per resample | Max updates |
+|---|---|---|---|
+| Pitch | 60 bp duplex | 10 runs x 2.5e5 steps, snapshot every 1e3 | 5 |
+| Persistence length | 60 bp duplex | 64 runs x 2.5e6 steps, snapshot every 1e4 | 5 |
+| Stretch/torsion moduli (LAMMPS) | 40 bp duplex | 3 runs x 2.5e6 steps per force-torque pair, snapshot every 2.5e3, after 5e4 equilibration | 5 |
+| Duplex Tm (oxDNA1, VMMC) | 8 bp duplex | 34 runs x 5e7 steps, snapshot every 2.5e5 | 3 |
+| Hairpin Tm (VMMC) | 6 bp stem, 6 nt loop | 32 runs x 2.5e7 steps, snapshot every 5e4 | 3 |
+
+- Fits use oxDNA2 unless stated otherwise. MD uses `dt = 0.005`; the inputs in `data/templates/simple-helix-60bp` use 0.003, so equal step counts cover less time here.
+- Pitch, propeller twist and persistence length leave out 2 base pairs at each end (fraying). Persistence length is fitted only for separations up to 40 bp.
+- A free three-parameter worm-like-chain fit is too unstable to optimize. The paper fixes persistence length from the passive calculation and fits only the stretch modulus and contour length.
+- For targets with experimental error bars, the loss is zero inside the error range and RMSE to the nearest edge outside it.
+
+### Findings that affect fitting
+
+- **Fits are not unique.** Different parameter sets reach the same pitch, so matching a target does not validate the parameters. Check properties that were not fitted.
+- **Targets conflict.** A plain sum of losses can improve one property at another's expense. The paper combines per-target gradients with ConFIG (conflict-free gradients); this package has no implementation of it.
+- **Sensitivity:** backbone equilibrium distance dominates the pitch gradient. Cross-stacking strongly affects persistence length, the stretch/torsion moduli and melting temperatures. Coaxial stacking alone could not reach the pitch target.
+- **Tied parameters:** the paper keeps stacking θ6 parameters equal to θ5, as standalone oxDNA does. mythos does not enforce this.
+- DiffTRe only applies to equilibrium properties. Differentiating through the simulation itself failed even for pitch.
+
+### Where the paper and code differ
+
+- Pitch is `2π/θ` in the paper (SI Eq. 30), but `compute_pitch` returns `π/θ`, half the bp/turn. Use `2π/θ` when comparing with experiment.
+- The SI calls `a2` the base normal, but its formula for `a2` matches `q_to_cross_prod`. The base normal in code (`q_to_base_normal`) is the SI's `a3`.
+
 ## Conventions
 
 - Ruff runs with `select = ["ALL"]`: non-test code needs type annotations and Google-style docstrings. Line length is 120.
