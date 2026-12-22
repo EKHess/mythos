@@ -89,10 +89,10 @@ class RMSE(jd_obs.BaseObservable):
         if self.rigid_body_transform_fn is None:
             raise ValueError(jd_obs.ERR_RIGID_BODY_TRANSFORM_FN_REQUIRED)
 
-        if len(target_state.center.shape) != N_DIMS_NUCLEOTIDES_POSITION:
+        if len(self.target_state.center.shape) != N_DIMS_NUCLEOTIDES_POSITION:
             raise ValueError(ERR_SINGLE_TARGET_STATE_REQUIRED)
 
-        if target_state.center.shape[1] != THREE_DIMENSIONS:
+        if self.target_state.center.shape[1] != THREE_DIMENSIONS:
             raise ValueError(ERR_TARGET_STATE_DIM)
 
     def __call__(self, trajectory: jd_sio.SimulatorTrajectory) -> jd_types.ARR_OR_SCALAR:
