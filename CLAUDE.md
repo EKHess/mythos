@@ -4,6 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Mythos (PyPI: `mythos-bio`, import: `mythos`) simulates coarse-grained molecular models (oxDNA1/2, oxRNA2, DNA/RNA hybrid, MARTINI 2/3) and fits their parameters to experimental data by gradient descent through JAX.
 
+## Fork workflow
+
+- This is my fork. `upstream` is my supervisor's repo; never push to it.
+- Never commit on `master`. It only mirrors upstream/master.
+- My work goes on `eric-working`, inside `eric/`.
+- Don't edit files outside `eric/` without asking me first.
+- Import from the package; don't copy its code into my scripts.
+- Show me the diff before committing.
+
 ## Commands
 
 Python 3.11. CI runs everything through tox:
