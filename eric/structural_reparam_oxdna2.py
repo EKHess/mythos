@@ -59,14 +59,16 @@ jax.config.update("jax_enable_x64", val=True)
 jax.config.update("jax_platforms", "cpu")  # the systems are small, and a GPU would be reserved for nothing
 LOGGER = logging.getLogger("structural_reparam")
 
-# Starting values only. Override any of them with --config.
+# Starting values only. Override any of them with --config. Sampling, dt, learning rate and resampling follow the
+# pitch and persistence length fits in Krueger et al., PNAS 2026 (doi:10.1073/pnas.2508255123).
 DEFAULT_CONFIG: dict[str, Any] = {
     "structural": {
         "temperature": "300K",
         "salt_concentration": 0.5,  # molar
-        "n_replicas": 1,
-        "n_steps": 1_000_000,
-        "snapshot_interval": 10_000,
+        "dt": 0.005,  # oxDNA time units
+        "n_replicas": 10,
+        "n_steps": 250_000,
+        "snapshot_interval": 1_000,
         "targets": {"diameter": 20.0, "pitch": 10.5, "rise": 3.4, "rmse": 0.0},
         "weights": {"diameter": 1.0, "pitch": 1.0, "rise": 1.0, "rmse": 1.0},
     },
@@ -75,18 +77,19 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "truncate": 40,  # longest separation (in base pairs) used in the persistence length fit
         "temperature": "300K",
         "salt_concentration": 0.5,  # molar
-        "n_replicas": 4,
-        "n_steps": 1_000_000,
+        "dt": 0.005,  # oxDNA time units
+        "n_replicas": 64,
+        "n_steps": 2_500_000,
         "snapshot_interval": 10_000,
         "targets": {"persistence_length": 50.0},
         "weights": {"persistence_length": 1.0},
     },
     "optimization": {
-        "learning_rate": 5e-4,
+        "learning_rate": 1e-3,
         "opt_steps": 100,
         "n_equilibration_steps": 20,  # snapshots dropped from the start of each trajectory
         "min_n_eff_factor": 0.95,
-        "max_valid_opt_steps": 10,
+        "max_valid_opt_steps": 5,
     },
 }
 UNITS = {"diameter": "Angstrom", "pitch": "bp/turn", "rise": "Angstrom", "rmse": "Angstrom", "persistence_length": "nm"}
@@ -319,6 +322,7 @@ def build_optimizer(
             "salt_concentration": system_config["salt_concentration"],
             "dh_half_charged_ends": True,
             "use_average_seq": True,
+            "dt": system_config["dt"],
             "steps": system_config["n_steps"],
             "print_conf_interval": interval,
             "print_energy_every": interval,
